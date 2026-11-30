@@ -172,12 +172,11 @@ impl SearchBar {
         if let Some(mut c) = ctx.at(self.line) {
             c.set_background(line);
         }
-        let shown = |on: bool| if on { Display::Flex } else { Display::Hidden };
         if let Some(mut c) = ctx.at(self.clear) {
-            c.set_display(shown(has_text));
+            c.set_display(Display::shown(has_text));
         }
         if let Some(mut c) = ctx.at(self.placeholder) {
-            c.set_display(shown(!has_text));
+            c.set_display(Display::shown(!has_text));
         }
     }
 }

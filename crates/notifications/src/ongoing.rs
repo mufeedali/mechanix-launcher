@@ -126,7 +126,7 @@ fn rebuild(app: &mut App) {
             .collect()
     };
     if let Some(mut style) = app.component_mut::<LayoutStyle>(list) {
-        style.display = display(!rows.is_empty());
+        style.display = Display::shown(!rows.is_empty());
     }
     for (row, open) in rows {
         app.spawn(list, OngoingRowBuilder { row, open });
@@ -178,14 +178,6 @@ struct OngoingRowBuilder {
 
 impl Build for OngoingRowBuilder {
     type Widget = OngoingRow;
-}
-
-fn display(shown: bool) -> Display {
-    if shown {
-        Display::Flex
-    } else {
-        Display::Hidden
-    }
 }
 
 impl Widget for OngoingRow {
@@ -245,7 +237,7 @@ impl Widget for OngoingRow {
                 .style(
                     LayoutStyle::default()
                         .shrink(0.0)
-                        .display(display(has_lines)),
+                        .display(Display::shown(has_lines)),
                 ),
         );
 
@@ -262,7 +254,7 @@ impl Widget for OngoingRow {
                         px(space::CARD_PAD.dp()),
                         px(DOT + space::ICON_TO_TEXT.dp()),
                     ))
-                    .display(display(b.open && has_lines)),
+                    .display(Display::shown(b.open && has_lines)),
             ),
         );
         for (who, what) in b.row.lines {
@@ -301,7 +293,7 @@ impl Widget for OngoingRow {
                 !ongoing.open.remove(&key) && ongoing.open.insert(key)
             };
             if let Some(mut n) = ctx.at(details) {
-                n.set_display(display(open));
+                n.set_display(Display::shown(open));
             }
             if let Some(mut n) = ctx.at(toggle) {
                 n.set_text(if open { "HIDE" } else { "SHOW" });

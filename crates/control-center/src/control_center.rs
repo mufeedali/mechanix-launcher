@@ -15,10 +15,6 @@ impl Build for ControlCenterBuilder {
     type Widget = ControlCenter;
 }
 
-fn shown(on: bool) -> Display {
-    if on { Display::Flex } else { Display::Hidden }
-}
-
 impl Widget for ControlCenter {
     type Builder = ControlCenterBuilder;
 
@@ -44,7 +40,7 @@ impl Widget for ControlCenter {
                     .width(percent(100.0))
                     .grow(1.0)
                     .min_height(px(0.0))
-                    .display(shown(opened == screen)),
+                    .display(Display::shown(opened == screen)),
             )
         };
         let containers = AppScreen::ALL.map(|screen| (screen, s.spawn(me, container(screen))));
@@ -57,7 +53,7 @@ impl Widget for ControlCenter {
                 if let Some(mut c) = ctx.at(node)
                     && let Some(mut style) = c.component_mut::<LayoutStyle>()
                 {
-                    style.display = shown(screen == *selected);
+                    style.display = Display::shown(screen == *selected);
                 }
             }
         });

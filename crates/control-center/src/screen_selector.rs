@@ -39,10 +39,6 @@ fn label_color(selected: bool) -> ColorRole {
     }
 }
 
-fn shown(on: bool) -> Display {
-    if on { Display::Flex } else { Display::Hidden }
-}
-
 impl Widget for ScreenSelector {
     type Builder = ScreenSelectorBuilder;
     fn build(builder: Self::Builder, me: Handle<Self>, s: &mut Spawner<'_, Self>) -> Self {
@@ -109,7 +105,7 @@ impl Widget for ScreenSelector {
                         .absolute()
                         .inset(Insets::new(Val::Auto, px(0.0), px(0.0), px(0.0)))
                         .height(px(INDICATOR))
-                        .display(shown(on)),
+                        .display(Display::shown(on)),
                 ),
             );
             (
@@ -156,7 +152,7 @@ fn select<W: Widget>(ctx: &mut Context<'_, W>, tabs: &[Tab], selected: AppScreen
         if let Some(mut c) = ctx.at(tab.indicator)
             && let Some(mut style) = c.component_mut::<LayoutStyle>()
         {
-            style.display = shown(on);
+            style.display = Display::shown(on);
         }
     }
 }

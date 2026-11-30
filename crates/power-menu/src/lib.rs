@@ -151,7 +151,7 @@ fn set_open(ctx: &mut Context<'_, PowerMenu>, open: bool) {
     if ctx.me().slide.take().is_some() {
         render(ctx);
     }
-    ctx.set_display(if open { Display::Flex } else { Display::Hidden });
+    ctx.set_display(Display::shown(open));
     if was && !open {
         let me = ctx.handle();
         ctx.emit(PowerMenuClosed, me);
@@ -226,14 +226,6 @@ fn restyle(
     }
 }
 
-fn display(shown: bool) -> Display {
-    if shown {
-        Display::Flex
-    } else {
-        Display::Hidden
-    }
-}
-
 /// Brings the header hint and every row in line with the slide.
 fn render(ctx: &mut Context<'_, PowerMenu>) {
     let slide = ctx.me().slide;
@@ -279,7 +271,7 @@ fn render(ctx: &mut Context<'_, PowerMenu>) {
         }
         if let Some(mut c) = ctx.at(arrow) {
             c.set_color(if dimmed { dim } else { arrow_color });
-            c.set_display(display(progress.is_none()));
+            c.set_display(Display::shown(progress.is_none()));
         }
 
         let p = progress.unwrap_or(0.0);
@@ -290,11 +282,12 @@ fn render(ctx: &mut Context<'_, PowerMenu>) {
         if let Some(mut c) = ctx.at(slider) {
             c.set_value(p);
             c.set_held(progress.is_some());
-            c.set_display(display(progress.is_some()));
+            c.set_display(Display::shown(progress.is_some()));
             thumb = c.me().thumb_center().round();
         }
         restyle(ctx, fill, |s| {
-            s.display(display(progress.is_some())).width(px(thumb))
+            s.display(Display::shown(progress.is_some()))
+                .width(px(thumb))
         });
         if let Some(mut c) = ctx.at(fill) {
             c.set_background(fill_color);
