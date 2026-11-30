@@ -12,6 +12,11 @@ assets.workspace = true
 power-menu.workspace = true
 nav.workspace = true
 gestures.workspace = true
+screen.workspace = true
+mechanix-pin.workspace = true
+# For the generated settings client, which names `::mxconfig`: the
+# revision mecha-wayland's config crate uses.
+mxconfig = { git = "https://github.com/mecha-org/mxconfig", rev = "d20b7409f7a27c5d44ded5f5e4a3ee7c4b928eb3" }
 libc = "0.2"
 tracing = "0.1"
 zeroize = "1.8"

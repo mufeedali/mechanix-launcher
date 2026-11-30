@@ -1,8 +1,6 @@
 //! The messages between the launcher and an auth worker, one per packet on
 //! a `SOCK_SEQPACKET` socketpair: a tag byte, then the payload.
 
-use std::time::Duration;
-
 /// How an attempt ended. The discriminant is its byte on the wire.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u8)]
@@ -15,15 +13,19 @@ pub enum Outcome {
     Unavailable = 2,
     /// Something broke: the worker, the conversation or PAM itself.
     Error = 3,
+    /// Refused without checking anything until a wait is over
+    /// (`PAM_MAXTRIES`): the PIN's, after too many wrong ones.
+    Wait = 4,
 }
 
 impl Outcome {
     /// Every outcome, in the order of their bytes.
-    const ALL: [Outcome; 4] = [
+    const ALL: [Outcome; 5] = [
         Outcome::Success,
         Outcome::Failed,
         Outcome::Unavailable,
         Outcome::Error,
+        Outcome::Wait,
     ];
 }
 
@@ -37,8 +39,9 @@ pub enum FromWorker {
     },
     Info(String),
     Error(String),
-    /// A failure delay started: answers wait this long.
-    Delay(Duration),
+    /// A failure delay started after a wrong answer: the next question
+    /// waits for it.
+    Delay,
     Done(Outcome),
 }
 
@@ -63,10 +66,7 @@ impl FromWorker {
             } => (PROMPT_SHOWN, text.as_bytes()),
             FromWorker::Info(text) => (INFO, text.as_bytes()),
             FromWorker::Error(text) => (ERROR, text.as_bytes()),
-            FromWorker::Delay(d) => {
-                let us = u32::try_from(d.as_micros()).unwrap_or(u32::MAX);
-                return [&[DELAY][..], &us.to_le_bytes()].concat();
-            }
+            FromWorker::Delay => (DELAY, &[]),
             FromWorker::Done(o) => return vec![DONE, *o as u8],
         };
         let mut out = Vec::with_capacity(1 + payload.len());
@@ -78,25 +78,19 @@ impl FromWorker {
     pub fn decode(packet: &[u8]) -> Option<FromWorker> {
         let (&tag, rest) = packet.split_first()?;
         let text = || String::from_utf8_lossy(rest).into_owned();
-        Some(match tag {
-            PROMPT_SECRET => FromWorker::Prompt {
+        Some(match (tag, rest) {
+            (PROMPT_SECRET, _) => FromWorker::Prompt {
                 secret: true,
                 text: text(),
             },
-            PROMPT_SHOWN => FromWorker::Prompt {
+            (PROMPT_SHOWN, _) => FromWorker::Prompt {
                 secret: false,
                 text: text(),
             },
-            INFO => FromWorker::Info(text()),
-            ERROR => FromWorker::Error(text()),
-            DELAY => {
-                let us = u32::from_le_bytes(rest.try_into().ok()?);
-                FromWorker::Delay(Duration::from_micros(us.into()))
-            }
-            DONE => match rest {
-                [byte] => FromWorker::Done(*Outcome::ALL.get(usize::from(*byte))?),
-                _ => return None,
-            },
+            (INFO, _) => FromWorker::Info(text()),
+            (ERROR, _) => FromWorker::Error(text()),
+            (DELAY, []) => FromWorker::Delay,
+            (DONE, [byte]) => FromWorker::Done(*Outcome::ALL.get(usize::from(*byte))?),
             _ => return None,
         })
     }
@@ -124,6 +118,7 @@ mod tests {
 
     #[test]
     fn every_message_round_trips() {
+        let done = Outcome::ALL.map(FromWorker::Done);
         for m in [
             FromWorker::Prompt {
                 secret: true,
@@ -135,12 +130,11 @@ mod tests {
             },
             FromWorker::Info("The account is locked due to 3 failed logins.".into()),
             FromWorker::Error("Authentication failure".into()),
-            FromWorker::Delay(Duration::from_secs(2)),
-            FromWorker::Done(Outcome::Success),
-            FromWorker::Done(Outcome::Failed),
-            FromWorker::Done(Outcome::Unavailable),
-            FromWorker::Done(Outcome::Error),
-        ] {
+            FromWorker::Delay,
+        ]
+        .into_iter()
+        .chain(done)
+        {
             assert_eq!(FromWorker::decode(&m.encode()), Some(m));
         }
     }

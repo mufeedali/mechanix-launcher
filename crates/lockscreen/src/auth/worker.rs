@@ -14,7 +14,7 @@
 //! need `pam_unix`'s setuid helper, for `/etc/shadow`, from here.) Every
 //! prompt waits for an answer from the launcher; info and error text is
 //! passed on. The failure delay a module asks for is reported, then slept
-//! here, unless the method was unavailable.
+//! here, unless nothing was checked.
 #![allow(unsafe_code)]
 
 use std::ffi::{CStr, CString, c_char, c_int, c_uint, c_void};
@@ -233,22 +233,21 @@ unsafe fn free_replies(replies: *mut PamResponse, filled: usize) {
 }
 
 /// libpam's failure delay, called with `pam_authenticate`'s result. It
-/// slows down wrong answers: a method that is unavailable (no PIN set)
-/// got none, so it ends at once.
+/// slows down wrong answers: a method that checked nothing (unavailable,
+/// or refused for its wait) got none, so it ends at once.
 ///
 /// # Safety
 ///
 /// Called by libpam with the conversation's `appdata_ptr`.
 unsafe extern "C" fn fail_delay(retval: c_int, usec: c_uint, appdata: *mut c_void) {
-    let delayed = !matches!(outcome(retval), Outcome::Success | Outcome::Unavailable);
-    if !delayed || appdata.is_null() || usec == 0 {
+    let checked = matches!(outcome(retval), Outcome::Failed | Outcome::Error);
+    if !checked || appdata.is_null() || usec == 0 {
         return;
     }
     // SAFETY: as in `converse`.
     let conv = unsafe { &*appdata.cast::<Conversation>() };
-    let d = Duration::from_micros(usec.into());
-    conv.send(&FromWorker::Delay(d));
-    std::thread::sleep(d);
+    conv.send(&FromWorker::Delay);
+    std::thread::sleep(Duration::from_micros(usec.into()));
 }
 
 // ── the transaction ────────────────────────────────────────────────────
@@ -256,7 +255,8 @@ unsafe extern "C" fn fail_delay(retval: c_int, usec: c_uint, appdata: *mut c_voi
 fn outcome(rc: c_int) -> Outcome {
     match rc {
         PAM_SUCCESS => Outcome::Success,
-        PAM_AUTH_ERR | PAM_PERM_DENIED | PAM_CRED_INSUFFICIENT | PAM_MAXTRIES => Outcome::Failed,
+        PAM_AUTH_ERR | PAM_PERM_DENIED | PAM_CRED_INSUFFICIENT => Outcome::Failed,
+        PAM_MAXTRIES => Outcome::Wait,
         PAM_AUTHINFO_UNAVAIL | PAM_USER_UNKNOWN | PAM_MODULE_UNKNOWN => Outcome::Unavailable,
         _ => Outcome::Error,
     }
@@ -371,13 +371,13 @@ mod tests {
 
     #[test]
     fn a_wrong_answer_waits() {
-        let delay = Some(FromWorker::Delay(Duration::from_millis(1)));
-        assert_eq!(delay_for(PAM_AUTH_ERR), delay);
+        assert_eq!(delay_for(PAM_AUTH_ERR), Some(FromWorker::Delay));
     }
 
     #[test]
-    fn an_unavailable_method_does_not_wait() {
+    fn nothing_checked_does_not_wait() {
         assert_eq!(delay_for(PAM_AUTHINFO_UNAVAIL), None);
+        assert_eq!(delay_for(PAM_MAXTRIES), None);
         assert_eq!(delay_for(PAM_SUCCESS), None);
     }
 }
