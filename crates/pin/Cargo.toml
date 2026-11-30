@@ -1,0 +1,8 @@
+[package]
+name = "mechanix-pin"
+version = "0.1.0"
+edition = "2024"
+description = "The lock screen's PIN, as its callers see it: the helper's commands, answers and path"
+
+[lib]
+name = "mechanix_pin"

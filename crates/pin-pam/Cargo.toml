@@ -1,0 +1,13 @@
+[package]
+name = "pam-mechanix-pin"
+version = "0.1.0"
+edition = "2024"
+description = "pam_mechanix_pin: the lock screen's PIN as a PAM module, checked by mechanix-pin-helper"
+
+[lib]
+name = "pam_mechanix_pin"
+crate-type = ["cdylib"]
+
+[dependencies]
+mechanix-pin.workspace = true
+zeroize = "1.8"

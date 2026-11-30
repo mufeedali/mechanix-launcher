@@ -42,7 +42,12 @@ members = [
     "crates/pulseaudio", "crates/control-center",
     "crates/lockscreen",
     "crates/power-menu",
+    "crates/pin",
+    "crates/pin-helper",
+    "crates/pin-pam",
 ]
+# What a plain `cargo build` builds: everything the package installs.
+default-members = [".", "crates/pin-helper", "crates/pin-pam"]
 resolver = "3"
 
 [workspace.dependencies]
@@ -63,6 +68,7 @@ services = { path = "crates/services" }
 assets = { path = "crates/assets" }
 mecha-pulseaudio = { path = "crates/pulseaudio" }
 lockscreen = { path = "crates/lockscreen" }
+mechanix-pin = { path = "crates/pin" }
 power-menu = { path = "crates/power-menu" }
 
 # Local development override — assumes mecha-wayland is cloned as a sibling

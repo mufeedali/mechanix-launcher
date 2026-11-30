@@ -1,0 +1,15 @@
+[package]
+name = "mechanix-pin-helper"
+version = "0.1.0"
+edition = "2024"
+description = "The lock screen PIN's setuid helper: keeps its hash and its attempts out of the user's reach"
+
+[[bin]]
+name = "mechanix-pin-helper"
+path = "src/main.rs"
+
+[dependencies]
+mechanix-pin.workspace = true
+argon2 = { version = "0.5", default-features = false, features = ["alloc", "password-hash"] }
+libc = "0.2"
+zeroize = "1.8"

@@ -11,8 +11,6 @@ homepage: https://github.com/mecha-org/mechanix-launcher.git
 license: BSD
 
 depends:
-  # The lock screen's PIN method.
-  - pam_pwdfile
   # Keyboard suggestions: libhunspell, plus the en_US dictionary read from
   # /usr/share/hunspell.
   - hunspell
@@ -36,8 +34,40 @@ contents:
     file_info:
       mode: 0644
 
-  - src: ./crates/lockscreen/resources/pam.d/mechanix-pin-check
-    dst: /etc/pam.d/mechanix-pin-check
-    type: config|noreplace
+  # The PIN: the helper, which postinstall.sh makes setuid to its own user,
+  # its PAM module, and that user and its state directory.
+  - src: ./target/aarch64-unknown-linux-gnu/release/mechanix-pin-helper
+    dst: /usr/libexec/mechanix-pin-helper
+    file_info:
+      mode: 0755
+
+  - src: ./target/aarch64-unknown-linux-gnu/release/libpam_mechanix_pin.so
+    dst: /usr/lib64/security/pam_mechanix_pin.so
+    packager: rpm
+    file_info:
+      mode: 0755
+
+  - src: ./target/aarch64-unknown-linux-gnu/release/libpam_mechanix_pin.so
+    dst: /usr/lib/aarch64-linux-gnu/security/pam_mechanix_pin.so
+    packager: deb
+    file_info:
+      mode: 0755
+
+  - src: ./target/aarch64-unknown-linux-gnu/release/libpam_mechanix_pin.so
+    dst: /usr/lib/security/pam_mechanix_pin.so
+    packager: archlinux
+    file_info:
+      mode: 0755
+
+  - src: ./crates/pin-helper/resources/sysusers.d/mechanix-pin.conf
+    dst: /usr/lib/sysusers.d/mechanix-pin.conf
     file_info:
       mode: 0644
+
+  - src: ./crates/pin-helper/resources/tmpfiles.d/mechanix-pin.conf
+    dst: /usr/lib/tmpfiles.d/mechanix-pin.conf
+    file_info:
+      mode: 0644
+
+scripts:
+  postinstall: ./packaging/nfpm/postinstall.sh
