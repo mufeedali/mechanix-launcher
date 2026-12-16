@@ -8,9 +8,9 @@
 //! - `appchooser`: `org.freedesktop.impl.portal.AppChooser`.
 //!
 //! The frontend finds this backend through `resources/mechanix.portal`,
-//! and picks it for the interfaces `resources/mechanix-portals.conf`
-//! names, when `XDG_CURRENT_DESKTOP=mechanix`. See `plan.md` for what
-//! comes next.
+//! installed with the launcher, and picks it for the interfaces
+//! mechanix-session's `mechanix-portals.conf` routes to `mechanix`, when
+//! `XDG_CURRENT_DESKTOP=mechanix`.
 
 mod appchooser;
 mod name;

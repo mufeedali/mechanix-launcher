@@ -1,0 +1,4 @@
+[portal]
+DBusName=org.freedesktop.impl.portal.desktop.mechanix
+Interfaces=org.freedesktop.impl.portal.AppChooser;
+UseIn=mechanix
