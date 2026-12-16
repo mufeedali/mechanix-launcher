@@ -147,13 +147,14 @@ fn a_call_is_decoded() {
             choices: vec!["org.gnome.Loupe".into(), "org.gimp.GIMP".into()],
             last_choice: Some("org.gnome.Loupe".into()),
             content_type: Some("image/png".into()),
-            target: Some("file:///home/me/photo.png".into()),
+            filename: None,
+            uri: Some("file:///home/me/photo.png".into()),
         }
     );
 }
 
 #[test]
-fn a_filename_is_preferred_and_empty_options_are_none() {
+fn the_filename_and_uri_are_kept_and_empty_options_are_none() {
     let options = Options::from([
         ("filename".to_owned(), Value::Str("photo.png".into())),
         ("uri".to_owned(), Value::Str("file:///x".into())),
@@ -166,7 +167,8 @@ fn a_filename_is_preferred_and_empty_options_are_none() {
         Vec::new(),
         options,
     ));
-    assert_eq!(chooser.target.as_deref(), Some("photo.png"));
+    assert_eq!(chooser.filename.as_deref(), Some("photo.png"));
+    assert_eq!(chooser.uri.as_deref(), Some("file:///x"));
     assert_eq!(chooser.last_choice, None);
     assert_eq!(chooser.content_type, None);
 }
