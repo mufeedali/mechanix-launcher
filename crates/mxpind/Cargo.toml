@@ -1,0 +1,16 @@
+[package]
+name = "mxpind"
+version = "0.1.0"
+edition = "2024"
+description = "org.mechanix.Pin1: lets a user set or remove their own lock screen PIN, through the mxpin tool"
+
+[dependencies]
+mxpin.workspace = true
+app = { git = "https://github.com/mecha-org/mecha-wayland", branch = "dev" }
+ring = { git = "https://github.com/mecha-org/mecha-wayland", branch = "dev" }
+dbus = { git = "https://github.com/mecha-org/mecha-wayland", branch = "dev" }
+nix = { version = "0.32", default-features = false, features = ["user"] }
+zeroize = "1.8"
+
+[dev-dependencies]
+dbus = { git = "https://github.com/mecha-org/mecha-wayland", branch = "dev", features = ["fake"] }

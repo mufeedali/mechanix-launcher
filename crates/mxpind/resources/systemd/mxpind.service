@@ -1,0 +1,29 @@
+[Unit]
+Description=Lock screen PIN service (org.mechanix.Pin1)
+
+[Service]
+Type=dbus
+BusName=org.mechanix.Pin1
+ExecStart=/usr/libexec/mechanix/mxpind
+# Root only to be the root caller mxpin's set and unset demand. No
+# NoNewPrivileges: mxpin is setuid to its own user, and its state directory
+# stays writable for it.
+CapabilityBoundingSet=
+ProtectSystem=strict
+ReadWritePaths=/var/lib/mechanix/mxpin
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
