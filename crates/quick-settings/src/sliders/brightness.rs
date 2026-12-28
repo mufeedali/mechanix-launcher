@@ -6,7 +6,9 @@ use std::time::Duration;
 
 use super::control_style;
 use crate::util::load_icon;
-use services::{BrightnessChanged, MAX_BRIGHTNESS, MIN_BRIGHTNESS, SetBrightness};
+use services::{
+    BrightnessChanged, BrightnessUnavailable, MAX_BRIGHTNESS, MIN_BRIGHTNESS, SetBrightness,
+};
 
 mod svg {
     pub const MEDIUM: &[u8] = include_bytes!("../../assets/brightness/brightness-medium.svg");
@@ -67,7 +69,9 @@ impl Widget for BrightnessSlider {
                 .size(SliderSize::Small)
                 .tick_height(percent(80.0))
                 .tick_gap(4.0)
-                .show_value(false),
+                .show_value(false)
+                // Until mxbrightnessd answers: without it nothing can be set.
+                .disabled(true),
         );
         let throttle = s.add_timeout(THROTTLE, |ctx, event| {
             if let Some(value) = ctx.me().pending.take() {
@@ -89,6 +93,7 @@ impl Widget for BrightnessSlider {
         s.on::<BrightnessChanged>(me, |ctx, event| {
             let slider = ctx.me().slider;
             if let Some(mut slider) = ctx.at(slider) {
+                slider.set_disabled(false);
                 // The first tick is the daemon's floor, so the whole track
                 // is reachable.
                 slider.set_range(event.minimum, MAX_BRIGHTNESS);
@@ -99,11 +104,55 @@ impl Widget for BrightnessSlider {
                 slider.set_value(event.value);
             }
         });
+        s.on::<BrightnessUnavailable>(me, |ctx, _| {
+            let slider = ctx.me().slider;
+            if let Some(mut slider) = ctx.at(slider) {
+                slider.set_disabled(true);
+            }
+        });
 
         BrightnessSlider {
             slider: slider_handle,
             throttle,
             pending: None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn disabled(app: &App, me: Handle<BrightnessSlider>) -> bool {
+        let slider = app.widget::<BrightnessSlider>(me).unwrap().slider;
+        app.widget::<Slider>(slider).unwrap().is_disabled()
+    }
+
+    #[test]
+    fn follows_whether_the_daemon_answers() {
+        let mut app = App::new();
+        app.add_module(LayoutModule)
+            .add_module(PaintModule)
+            .add_module(WindowModule)
+            .add_module(MechanixTheme::dark())
+            .add_module(RingModule::default())
+            .add_module(TimerModule);
+        app.insert_resource(Atlas::new());
+        let window = app.spawn(app.root(), window());
+        let me = app.spawn(window, BrightnessSliderBuilder);
+        app.tick();
+        assert!(disabled(&app, me), "disabled until the daemon answers");
+
+        let changed = BrightnessChanged {
+            value: 0.4,
+            minimum: 0.05,
+        };
+        app.emit(changed, vec![me.id()]);
+        app.tick();
+        assert!(!disabled(&app, me));
+
+        app.emit(BrightnessUnavailable, vec![me.id()]);
+        app.tick();
+        assert!(disabled(&app, me));
     }
 }

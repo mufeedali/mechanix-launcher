@@ -24,12 +24,19 @@ pub const MIN_BRIGHTNESS: f32 = 0.0;
 pub const MAX_BRIGHTNESS: f32 = 1.0;
 
 /// Display brightness in `MIN_BRIGHTNESS..=MAX_BRIGHTNESS`, and the lowest
-/// level the daemon allows.
+/// level the daemon allows. Only sent with the daemon's own values, so it
+/// also means brightness can be set.
 pub struct BrightnessChanged {
     pub value: f32,
     pub minimum: f32,
 }
 impl Event for BrightnessChanged {}
+
+/// The daemon can't be reached: its properties couldn't be read, its name
+/// lost its owner, or the session bus went away. Brightness can't be set
+/// until the next [`BrightnessChanged`].
+pub struct BrightnessUnavailable;
+impl Event for BrightnessUnavailable {}
 
 /// Request a brightness in `MIN_BRIGHTNESS..=MAX_BRIGHTNESS`; values below
 /// the daemon's minimum are raised to it.
@@ -96,6 +103,13 @@ fn emit_brightness(app: &mut App) {
     app.emit(event, app.descendants(app.root()).collect::<Vec<_>>());
 }
 
+fn emit_unavailable(app: &mut App) {
+    app.emit(
+        BrightnessUnavailable,
+        app.descendants(app.root()).collect::<Vec<_>>(),
+    );
+}
+
 pub(super) fn on_reply(app: &mut App, event: &MethodReply) {
     let status = app.resource::<DisplayStatus>();
     if status.read == Some(event.call) {
@@ -125,7 +139,10 @@ pub(super) fn on_reply(app: &mut App, event: &MethodReply) {
                 }
                 emit_brightness(app);
             }
-            Err(error) => eprintln!("[display] reading brightness failed: {error}"),
+            Err(error) => {
+                eprintln!("[display] reading brightness failed: {error}");
+                emit_unavailable(app);
+            }
         }
     } else if status.write == Some(event.call) {
         let pending = {
@@ -199,17 +216,22 @@ pub(super) fn on_owner_changed(app: &mut App, event: &SignalReceived) {
     status.read_stale = false;
     status.write = None;
     status.pending = None;
-    if !new_owner.is_empty() {
+    if new_owner.is_empty() {
+        emit_unavailable(app);
+    } else {
         read_properties(app);
     }
 }
 
 pub(super) fn on_disconnect(app: &mut App, event: &BusDisconnected) {
     if event.bus == BusId::Session {
-        let mut status = app.resource_mut::<DisplayStatus>();
-        status.read = None;
-        status.read_stale = false;
-        status.write = None;
-        status.pending = None;
+        {
+            let mut status = app.resource_mut::<DisplayStatus>();
+            status.read = None;
+            status.read_stale = false;
+            status.write = None;
+            status.pending = None;
+        }
+        emit_unavailable(app);
     }
 }

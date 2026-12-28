@@ -1,5 +1,5 @@
 use super::DisplayModule;
-use super::backend::{BrightnessChanged, SetBrightness};
+use super::backend::{BrightnessChanged, BrightnessUnavailable, SetBrightness};
 use super::interface::{BRIGHTNESS, INTERFACE, PATH};
 use dbus::fake::FakeBus;
 use mecha_wayland::prelude::*;
@@ -10,10 +10,18 @@ const OWNER: &str = ":1.20";
 struct Updates(Vec<(f32, f32)>);
 impl Resource for Updates {}
 
+#[derive(Default)]
+struct Unavailable(usize);
+impl Resource for Unavailable {}
+
 fn record_update(app: &mut App, event: &Emitted<BrightnessChanged>) {
     app.resource_mut::<Updates>()
         .0
         .push((event.event.value, event.event.minimum));
+}
+
+fn record_unavailable(app: &mut App, _: &Emitted<BrightnessUnavailable>) {
+    app.resource_mut::<Unavailable>().0 += 1;
 }
 
 /// A session bus where `org.mechanix.Brightness` is owned, with the module
@@ -21,7 +29,11 @@ fn record_update(app: &mut App, event: &Emitted<BrightnessChanged>) {
 fn bus() -> FakeBus {
     let mut bus = FakeBus::new();
     bus.owners.insert(BRIGHTNESS.into(), OWNER.into());
-    bus.app.init_resource::<Updates>().system(record_update);
+    bus.app
+        .init_resource::<Updates>()
+        .init_resource::<Unavailable>()
+        .system(record_update)
+        .system(record_unavailable);
     bus.app.add_module(DisplayModule);
     bus.turn();
     bus
@@ -29,6 +41,11 @@ fn bus() -> FakeBus {
 
 fn updates(bus: &mut FakeBus) -> Vec<(f32, f32)> {
     std::mem::take(&mut bus.app.resource_mut::<Updates>().0)
+}
+
+/// How many times the daemon was reported unreachable since the last call.
+fn unavailable(bus: &mut FakeBus) -> usize {
+    std::mem::take(&mut bus.app.resource_mut::<Unavailable>().0)
 }
 
 fn props(entries: &[(&str, f64)]) -> PropMap {
@@ -138,7 +155,7 @@ fn snapshot_reports_brightness_and_minimum() {
 }
 
 #[test]
-fn failed_snapshot_reports_nothing() {
+fn failed_snapshot_reports_the_daemon_unavailable() {
     let mut bus = bus();
     let read = bus.expect_call("GetAll");
     bus.error(
@@ -148,6 +165,41 @@ fn failed_snapshot_reports_nothing() {
     );
     bus.turn();
     assert!(updates(&mut bus).is_empty());
+    assert_eq!(unavailable(&mut bus), 1);
+}
+
+#[test]
+fn a_snapshot_does_not_report_the_daemon_unavailable() {
+    let mut bus = bus();
+    ready(&mut bus, 0.4, 0.05);
+    assert_eq!(unavailable(&mut bus), 0);
+}
+
+#[test]
+fn losing_the_daemon_reports_it_unavailable() {
+    let mut bus = bus();
+    ready(&mut bus, 0.4, 0.05);
+
+    bus.send(owner_changed(OWNER, ""));
+    bus.turn();
+    assert_eq!(unavailable(&mut bus), 1);
+
+    // A new owner is read again; only its snapshot counts as back.
+    bus.send(owner_changed("", ":1.21"));
+    bus.turn();
+    assert_eq!(unavailable(&mut bus), 0);
+}
+
+#[test]
+fn losing_the_session_bus_reports_the_daemon_unavailable() {
+    let mut bus = bus();
+    ready(&mut bus, 0.4, 0.05);
+
+    bus.app.signal(BusDisconnected {
+        bus: BusId::Session,
+    });
+    bus.turn();
+    assert_eq!(unavailable(&mut bus), 1);
 }
 
 #[test]

@@ -18,7 +18,8 @@ pub use bluetooth::{
     BluetoothStatus, DeviceConnection, ToggleBluetooth,
 };
 pub use display::{
-    BrightnessChanged, DisplayModule, MAX_BRIGHTNESS, MIN_BRIGHTNESS, SetBrightness,
+    BrightnessChanged, BrightnessUnavailable, DisplayModule, MAX_BRIGHTNESS, MIN_BRIGHTNESS,
+    SetBrightness,
 };
 pub use keys::{Key, KeyAction, grab_key};
 pub use mpris::MprisModule;

@@ -5,7 +5,9 @@ mod interface;
 #[cfg(test)]
 mod tests;
 
-pub use backend::{BrightnessChanged, MAX_BRIGHTNESS, MIN_BRIGHTNESS, SetBrightness};
+pub use backend::{
+    BrightnessChanged, BrightnessUnavailable, MAX_BRIGHTNESS, MIN_BRIGHTNESS, SetBrightness,
+};
 
 use backend::DisplayStatus;
 use interface::{BRIGHTNESS, INTERFACE, PATH};
