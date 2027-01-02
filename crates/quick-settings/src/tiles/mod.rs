@@ -6,12 +6,14 @@ pub mod action;
 pub mod battery;
 pub mod bluetooth;
 pub mod keep_awake;
+pub mod vpn;
 pub mod wifi;
 
 pub use action::{action_tile, svg};
 pub use battery::BatteryBuilder;
 pub use bluetooth::BluetoothBuilder;
 pub use keep_awake::KeepAwakeTileBuilder;
+pub use vpn::VpnBuilder;
 pub use wifi::WifiBuilder;
 
 pub(crate) const MAX_TILE_HEIGHT: f32 = 98.0;

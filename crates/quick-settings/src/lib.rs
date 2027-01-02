@@ -12,11 +12,13 @@ use bottom_bar::BottomBarBuilder;
 use header::HeaderBuilder;
 use osd::VolumeKeysModule;
 use quick_settings::QuickSettingsBuilder;
-use services::{BluetoothModule, DisplayModule, KeepAwake, NetworkManagerModule, UpowerModule};
+use services::{
+    BluetoothModule, DisplayModule, KeepAwake, NetworkManagerModule, UpowerModule, VpnModule,
+};
 use sliders::SlidersBuilder;
 
-/// Installs the quick settings' services (UPower, Bluetooth and display
-/// brightness) and the volume keys. Its keep-awake tile works with
+/// Installs the quick settings' services (UPower, Bluetooth, the VPN and
+/// display brightness) and the volume keys. Its keep-awake tile works with
 /// `services::MxpowerdModule` installed. It spawns no window; place the panel
 /// with [`QuickSettingsScreen`]. The header's POWER button signals
 /// [`power_menu::ShowPowerMenu`].
@@ -33,6 +35,7 @@ impl Module for QuickSettingsModule {
         app.add_module(UpowerModule)
             .add_module(NetworkManagerModule)
             .add_module(BluetoothModule)
+            .add_module(VpnModule)
             .add_module(DisplayModule)
             .add_module(VolumeKeysModule)
             .init_resource::<KeepAwake>()

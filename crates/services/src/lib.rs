@@ -12,6 +12,7 @@ pub mod session;
 #[cfg(test)]
 mod test_bus;
 pub mod upower;
+pub mod vpn;
 
 pub use bluetooth::{
     BluetoothModule, BluetoothState, BluetoothStateChanged, BluetoothStatus, ToggleBluetooth,
@@ -31,3 +32,4 @@ pub use session::{
     SessionModule, SleepReady, UnlockRequested,
 };
 pub use upower::{BatteryPercentageChanged, UpowerModule};
+pub use vpn::{ToggleVpn, VpnModule, VpnStatus, VpnUpdate};

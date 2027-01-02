@@ -65,6 +65,12 @@ pub mod icons {
         pub const X: &[u8] = include_bytes!("../icons/bluetooth/bluetooth-x.svg");
     }
 
+    /// A shield: the VPN, with a check while it is connected.
+    pub mod vpn {
+        pub const DEFAULT: &[u8] = include_bytes!("../icons/vpn/shield.svg");
+        pub const CONNECTED: &[u8] = include_bytes!("../icons/vpn/shield-check.svg");
+    }
+
     pub mod cellular {
         pub const FULL: &[u8] = include_bytes!("../icons/cellular/cell-signal-full.svg");
         pub const HIGH: &[u8] = include_bytes!("../icons/cellular/cell-signal-high.svg");

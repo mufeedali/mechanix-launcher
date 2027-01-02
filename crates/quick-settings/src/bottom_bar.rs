@@ -1,8 +1,8 @@
 use mecha_wayland::prelude::*;
 
 use crate::tiles::{
-    BatteryBuilder, BluetoothBuilder, KeepAwakeTileBuilder, MAX_TILE_HEIGHT, WifiBuilder,
-    action_tile, borders, svg,
+    BatteryBuilder, BluetoothBuilder, KeepAwakeTileBuilder, MAX_TILE_HEIGHT, VpnBuilder,
+    WifiBuilder, action_tile, borders, svg,
 };
 
 const BOTTOM_BAR_HEIGHT: f32 = MAX_TILE_HEIGHT * 2.0;
@@ -70,7 +70,12 @@ impl Widget for BottomBar {
         s.spawn(top, action_tile(svg::TERMINAL, borders::grid(false, false)));
 
         let bottom = s.spawn(me, div().style(row));
-        s.spawn(bottom, action_tile(svg::RECORD, borders::grid(true, true)));
+        s.spawn(
+            bottom,
+            VpnBuilder {
+                borders: borders::grid(true, true),
+            },
+        );
         s.spawn(
             bottom,
             action_tile(svg::SETTINGS, borders::grid(false, true)),
